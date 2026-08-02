@@ -1,0 +1,4 @@
+public/projects/ai-films/reel[[:space:]]-04.mp4 filter=lfs diff=lfs merge=lfs -text
+public/projects/ai-films/reel[[:space:]]-06.mp4 filter=lfs diff=lfs merge=lfs -text
+public/projects/motion-animation/motion-03.mp4 filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
