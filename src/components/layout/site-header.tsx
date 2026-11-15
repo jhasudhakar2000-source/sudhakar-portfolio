@@ -1,11 +1,67 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/lib/site";
 
 export function SiteHeader() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const shouldRestoreScrollRef = useRef(true);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const mobileQuery = window.matchMedia("(max-width: 639px)");
+    if (!mobileQuery.matches) return;
+
+    const { body, documentElement } = document;
+    const scrollY = window.scrollY;
+    const previousStyles = {
+      bodyOverflow: body.style.overflow,
+      bodyPaddingRight: body.style.paddingRight,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyWidth: body.style.width,
+      documentOverflow: documentElement.style.overflow,
+    };
+    const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
+
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+    documentElement.style.overflow = "hidden";
+
+    const closeOnDesktop = () => {
+      if (!mobileQuery.matches) setIsMenuOpen(false);
+    };
+
+    mobileQuery.addEventListener("change", closeOnDesktop);
+
+    return () => {
+      mobileQuery.removeEventListener("change", closeOnDesktop);
+      body.style.overflow = previousStyles.bodyOverflow;
+      body.style.paddingRight = previousStyles.bodyPaddingRight;
+      body.style.position = previousStyles.bodyPosition;
+      body.style.top = previousStyles.bodyTop;
+      body.style.width = previousStyles.bodyWidth;
+      documentElement.style.overflow = previousStyles.documentOverflow;
+
+      if (shouldRestoreScrollRef.current) window.scrollTo(0, scrollY);
+      shouldRestoreScrollRef.current = true;
+    };
+  }, [isMenuOpen]);
+
+  function toggleMenu() {
+    shouldRestoreScrollRef.current = true;
+    setIsMenuOpen((open) => !open);
+  }
+
+  function closeMenuForAnchorNavigation() {
+    shouldRestoreScrollRef.current = false;
+    setIsMenuOpen(false);
+  }
 
   return (
     <header className="relative border-b border-deep-ink/16 bg-sage text-deep-ink">
@@ -18,12 +74,6 @@ export function SiteHeader() {
           SJ
         </Link>
         <nav className="hidden items-center gap-7 sm:flex" aria-label="Primary navigation">
-          <a className="text-sm font-medium tracking-[0.01em] text-muted-ink transition-colors hover:text-deep-sage" href="#work">
-            Projects
-          </a>
-          <a className="text-sm font-medium tracking-[0.01em] text-muted-ink transition-colors hover:text-deep-sage" href="#services">
-            Services
-          </a>
           <a className="text-sm font-medium tracking-[0.01em] text-muted-ink transition-colors hover:text-deep-sage" href="#about">
             About
           </a>
@@ -39,7 +89,7 @@ export function SiteHeader() {
           className="inline-flex size-11 items-center justify-center text-sm font-medium tracking-[0.01em] text-muted-ink transition-colors hover:text-deep-sage focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-sage sm:hidden"
           aria-expanded={isMenuOpen}
           aria-controls="mobile-navigation"
-          onClick={() => setIsMenuOpen((open) => !open)}
+          onClick={toggleMenu}
         >
           {isMenuOpen ? "Close" : "Menu"}
         </button>
@@ -53,22 +103,15 @@ export function SiteHeader() {
           <div className="flex flex-col">
             <a
               className="flex min-h-11 items-center text-sm font-medium tracking-[0.01em] text-muted-ink transition-colors hover:text-deep-sage"
-              href="#work"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Projects
-            </a>
-            <a
-              className="flex min-h-11 items-center text-sm font-medium tracking-[0.01em] text-muted-ink transition-colors hover:text-deep-sage"
               href="#about"
-              onClick={() => setIsMenuOpen(false)}
+              onClick={closeMenuForAnchorNavigation}
             >
               About
             </a>
             <a
               className="flex min-h-11 items-center text-sm font-medium tracking-[0.01em] text-muted-ink transition-colors hover:text-deep-sage"
               href="#contact"
-              onClick={() => setIsMenuOpen(false)}
+              onClick={closeMenuForAnchorNavigation}
             >
               Start Project
             </a>

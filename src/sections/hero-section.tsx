@@ -111,7 +111,7 @@ export function HeroSection() {
               >
                 <div className="relative aspect-video overflow-hidden rounded-[1rem] bg-deep-ink sm:rounded-[1.2rem]">
                   <Image
-                    src="/images/hero/hero-sudhakar.png"
+                    src="/images/hero/image 01.png"
                     alt="Sudhakar Jha"
                     fill
                     priority

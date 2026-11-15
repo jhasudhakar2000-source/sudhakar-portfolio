@@ -8,6 +8,7 @@ export const archiveProjects: ArchiveProject[] = [
     category: "Product Film",
     year: 2026,
     aspectRatio: "16 / 9",
+    thumbnail: "/projects/vanaha/thumbnail.jpg",
     previewVideo: "/projects/vanaha/final-video.mp4",
   },
   {

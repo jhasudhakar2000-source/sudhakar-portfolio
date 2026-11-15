@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { archiveProjects } from "@/content/archive";
@@ -62,6 +63,7 @@ function ArchiveHoverPreviewVideo({
 export function ArchiveSection() {
   const [activeProject, setActiveProject] = useState<(typeof archiveProjects)[number] | null>(null);
   const [openSlug, setOpenSlug] = useState<string | null>(null);
+  const [hasVanahaRenderedFrame, setHasVanahaRenderedFrame] = useState(false);
   const [previewPosition, setPreviewPosition] = useState<PreviewPosition>({ x: 0, y: 0 });
   const activePreviewVideoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -138,7 +140,10 @@ export function ArchiveSection() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (hasPreview) setOpenSlug(isOpen ? null : project.slug);
+                    if (!hasPreview) return;
+
+                    if (project.slug === "vanaha") setHasVanahaRenderedFrame(false);
+                    setOpenSlug(isOpen ? null : project.slug);
                   }}
                   onPointerEnter={(event) => {
                     if (event.pointerType === "mouse" && hasPreview) {
@@ -196,9 +201,25 @@ export function ArchiveSection() {
                             preload="metadata"
                             poster={project.thumbnail}
                             aria-label={`${project.title} preview`}
+                            onPlaying={project.slug === "vanaha" ? () => setHasVanahaRenderedFrame(true) : undefined}
+                            onEmptied={project.slug === "vanaha" ? () => setHasVanahaRenderedFrame(false) : undefined}
+                            onError={project.slug === "vanaha" ? () => setHasVanahaRenderedFrame(false) : undefined}
                           >
                             <source src={project.previewVideo} type="video/mp4" />
                           </video>
+                          {project.slug === "vanaha" && project.thumbnail ? (
+                            <Image
+                              src={project.thumbnail}
+                              alt=""
+                              fill
+                              unoptimized
+                              priority
+                              sizes="(max-width: 639px) 100vw, 36rem"
+                              className={`pointer-events-none absolute inset-0 z-10 h-full w-full object-cover transition-opacity duration-200 ${
+                                hasVanahaRenderedFrame ? "opacity-0" : "opacity-100"
+                              }`}
+                            />
+                          ) : null}
                         </div>
                       </div>
                     </motion.div>

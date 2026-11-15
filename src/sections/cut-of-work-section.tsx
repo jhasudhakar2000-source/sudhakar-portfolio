@@ -1,147 +1,191 @@
 "use client";
 
+import Image from "next/image";
+import { useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./cut-of-work-section.module.css";
 
 const reels = [
-  { src: "/reels/reel-01.mp4", aspectRatio: "9 / 16" },
-  { src: "/reels/reel-02.mp4", aspectRatio: "9 / 16" },
-  { src: "/reels/reel-03.mp4", aspectRatio: "9 / 16" },
-  { src: "/reels/reel-04.mp4", aspectRatio: "9 / 16" },
-  { src: "/reels/reel-05.mp4", aspectRatio: "4 / 5" },
-  { src: "/reels/reel-09.mp4", aspectRatio: "9 / 16" },
-  { src: "/reels/reel-10.mp4", aspectRatio: "9 / 16" },
-  { src: "/reels/reel-06.mp4", aspectRatio: "4 / 5" },
-  { src: "/reels/reel-07.mp4", aspectRatio: "9 / 16" },
-  { src: "/reels/reel-08.mp4", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-01.mp4", poster: "/reels/reel-01.jpg", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-02.mp4", poster: "/reels/reel-02.jpg", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-03.mp4", poster: "/reels/reel-03.jpg", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-04.mp4", poster: "/reels/reel-04.jpg", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-05.mp4", poster: "/reels/reel-05.jpg", aspectRatio: "4 / 5" },
+  { src: "/reels/reel-09.mp4", poster: "/reels/reel-09.jpg", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-10.mp4", poster: "/reels/reel-10.jpg", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-06.mp4", poster: "/reels/reel-06.jpg", aspectRatio: "4 / 5" },
+  { src: "/reels/reel-07.mp4", poster: "/reels/reel-07.jpg", aspectRatio: "9 / 16" },
+  { src: "/reels/reel-08.mp4", poster: "/reels/reel-08.jpg", aspectRatio: "9 / 16" },
 ] as const;
 
 type Reel = (typeof reels)[number];
+
+type ReelVideoProps = {
+  reel: Reel;
+  index: number;
+  duplicate: boolean;
+  supportsHover: boolean;
+  shouldReduceMotion: boolean | null;
+  onActivateVideo: (video: HTMLVideoElement) => void;
+  onPauseVideo: (video: HTMLVideoElement) => void;
+};
 
 function ReelVideo({
   reel,
   index,
   duplicate,
-  onAudioChange,
-}: {
-  reel: Reel;
-  index: number;
-  duplicate: boolean;
-  onAudioChange: (video: HTMLVideoElement, isMuted: boolean) => void;
-}) {
+  supportsHover,
+  shouldReduceMotion,
+  onActivateVideo,
+  onPauseVideo,
+}: ReelVideoProps) {
+  const reelRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const isPlaybackVisibleRef = useRef(false);
-  const [isMuted, setIsMuted] = useState(true);
   const [shouldPreload, setShouldPreload] = useState(false);
-
-  const resumePlayback = useCallback(() => {
-    const video = videoRef.current;
-    if (!video || !isPlaybackVisibleRef.current) return;
-
-    void video.play().catch(() => undefined);
-  }, []);
+  const [requiresPlay, setRequiresPlay] = useState(false);
+  const [hasRenderedFrame, setHasRenderedFrame] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
+    if (video) video.muted = true;
+  }, []);
+
+  const restoreInitialFrame = useCallback(() => {
+    const video = videoRef.current;
     if (!video) return;
+
+    onPauseVideo(video);
+    video.muted = true;
+    if (video.readyState > HTMLMediaElement.HAVE_NOTHING) video.currentTime = 0;
+    setHasRenderedFrame(false);
+    setRequiresPlay(false);
+  }, [onPauseVideo]);
+
+  const playWithAudio = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    setShouldPreload(true);
+    onActivateVideo(video);
+    video.muted = false;
+
+    void video.play().then(
+      () => setRequiresPlay(false),
+      () => {
+        video.pause();
+        video.muted = true;
+        video.currentTime = 0;
+        setRequiresPlay(true);
+      },
+    );
+  }, [onActivateVideo]);
+
+  const handleTap = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || supportsHover) return;
+
+    if (video.paused) {
+      playWithAudio();
+      return;
+    }
+
+    restoreInitialFrame();
+  }, [playWithAudio, restoreInitialFrame, supportsHover]);
+
+  useEffect(() => {
+    const reelElement = reelRef.current;
+    if (!reelElement) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const isVisible = Boolean(entry?.isIntersecting) && (entry?.intersectionRatio ?? 0) >= 0.1;
-
-        isPlaybackVisibleRef.current = isVisible;
-        setShouldPreload(isVisible);
-
-        if (isVisible) {
-          resumePlayback();
-        } else {
-          video.pause();
-        }
+        if ((entry?.intersectionRatio ?? 0) < 0.1) restoreInitialFrame();
       },
       { rootMargin: "128px 96px", threshold: [0, 0.1] },
     );
 
-    observer.observe(video);
-
+    observer.observe(reelElement);
     return () => observer.disconnect();
-  }, [resumePlayback]);
-
-  function syncMuted(video: HTMLVideoElement, nextMuted: boolean) {
-    setIsMuted(nextMuted);
-    onAudioChange(video, nextMuted);
-  }
-
-  function toggleMute() {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const nextMuted = !video.muted;
-    video.muted = nextMuted;
-    syncMuted(video, nextMuted);
-
-    if (!nextMuted) {
-      void video.play().catch(() => {
-        video.muted = true;
-        syncMuted(video, true);
-      });
-    }
-  }
+  }, [restoreInitialFrame]);
 
   return (
-    <div className={styles.reel} style={{ aspectRatio: reel.aspectRatio }}>
+    <div
+      ref={reelRef}
+      className={styles.reel}
+      style={{ aspectRatio: reel.aspectRatio }}
+      role="button"
+      tabIndex={duplicate ? -1 : 0}
+      aria-label={duplicate ? undefined : `Play work reel ${index + 1} preview with sound`}
+      onPointerEnter={(event) => {
+        if (!shouldReduceMotion && supportsHover && event.pointerType === "mouse") playWithAudio();
+      }}
+      onPointerLeave={(event) => {
+        if (supportsHover && event.pointerType === "mouse") restoreInitialFrame();
+      }}
+      onClick={handleTap}
+      onKeyDown={(event) => {
+        if (duplicate || supportsHover || (event.key !== "Enter" && event.key !== " ")) return;
+
+        event.preventDefault();
+        handleTap();
+      }}
+    >
       <video
         ref={videoRef}
         className={styles.video}
-        muted={isMuted}
         loop
         playsInline
         preload={shouldPreload ? "metadata" : "none"}
+        poster={reel.poster}
         aria-label={duplicate ? undefined : `Work reel ${index + 1}`}
-        onCanPlay={resumePlayback}
-        onVolumeChange={(event) => {
-          syncMuted(
-            event.currentTarget,
-            event.currentTarget.muted || event.currentTarget.volume === 0,
-          );
-        }}
+        onPlaying={() => setHasRenderedFrame(true)}
+        onPause={() => setHasRenderedFrame(false)}
+        onEmptied={() => setHasRenderedFrame(false)}
+        onError={() => setHasRenderedFrame(false)}
       >
         <source src={reel.src} type="video/mp4" />
       </video>
-      <button
-        type="button"
-        tabIndex={duplicate ? -1 : undefined}
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          toggleMute();
-        }}
-        aria-label={isMuted ? "Unmute video" : "Mute video"}
-        aria-pressed={!isMuted}
-        className={`absolute bottom-4 right-4 z-20 inline-flex size-11 items-center justify-center rounded-full border transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:size-9 ${
-          isMuted
-            ? "border-light-text/35 bg-deep-ink/60 text-light-text hover:bg-deep-ink/80"
-            : "border-accent/60 bg-accent/15 text-accent hover:bg-accent/25"
+      <Image
+        src={reel.poster}
+        alt=""
+        fill
+        priority={!duplicate && index < 4}
+        loading="eager"
+        sizes="(max-width: 639px) 240px, 320px"
+        className={`pointer-events-none absolute inset-0 z-10 h-full w-full object-cover transition-opacity duration-300 ${
+          hasRenderedFrame ? "opacity-0" : "opacity-100"
         }`}
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-4" aria-hidden="true">
-          <path d="M4 10v4h4l5 4V6l-5 4H4Z" strokeLinecap="round" strokeLinejoin="round" />
-          {isMuted ? (
-            <path d="m17 9 4 6m0-6-4 6" strokeLinecap="round" />
-          ) : (
-            <path d="M17 9.5a4 4 0 0 1 0 5m2.5-7.5a7.5 7.5 0 0 1 0 10" strokeLinecap="round" />
-          )}
-        </svg>
-      </button>
+      />
+      {requiresPlay ? (
+        <button
+          type="button"
+          tabIndex={duplicate ? -1 : undefined}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            playWithAudio();
+          }}
+          className="absolute left-1/2 top-1/2 z-20 inline-flex min-h-11 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-light-text/45 bg-deep-ink/75 px-4 text-xs font-medium uppercase tracking-[0.12em] text-light-text backdrop-blur-sm transition-colors duration-200 hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          aria-label={`Play work reel ${index + 1} preview with sound`}
+        >
+          <span aria-hidden="true">▶</span> Play preview
+        </button>
+      ) : null}
     </div>
   );
 }
 
 function ReelSequence({
   duplicate = false,
-  onAudioChange,
+  supportsHover,
+  shouldReduceMotion,
+  onActivateVideo,
+  onPauseVideo,
 }: {
   duplicate?: boolean;
-  onAudioChange: (video: HTMLVideoElement, isMuted: boolean) => void;
+  supportsHover: boolean;
+  shouldReduceMotion: boolean | null;
+  onActivateVideo: (video: HTMLVideoElement) => void;
+  onPauseVideo: (video: HTMLVideoElement) => void;
 }) {
   return (
     <div className={styles.sequence} aria-hidden={duplicate || undefined}>
@@ -151,7 +195,10 @@ function ReelSequence({
           reel={reel}
           index={index}
           duplicate={duplicate}
-          onAudioChange={onAudioChange}
+          supportsHover={supportsHover}
+          shouldReduceMotion={shouldReduceMotion}
+          onActivateVideo={onActivateVideo}
+          onPauseVideo={onPauseVideo}
         />
       ))}
     </div>
@@ -159,26 +206,72 @@ function ReelSequence({
 }
 
 export function CutOfWorkSection() {
-  const activeAudioVideoRef = useRef<HTMLVideoElement | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const activeVideoRef = useRef<HTMLVideoElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const [supportsHover, setSupportsHover] = useState(false);
 
-  const handleAudioChange = useCallback((video: HTMLVideoElement, isMuted: boolean) => {
-    if (isMuted) {
-      if (activeAudioVideoRef.current === video) {
-        activeAudioVideoRef.current = null;
-      }
-      return;
-    }
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
+    const updateSupportsHover = () => setSupportsHover(mediaQuery.matches);
 
-    const previouslyActiveVideo = activeAudioVideoRef.current;
-    if (previouslyActiveVideo && previouslyActiveVideo !== video) {
-      previouslyActiveVideo.muted = true;
-    }
-
-    activeAudioVideoRef.current = video;
+    updateSupportsHover();
+    mediaQuery.addEventListener("change", updateSupportsHover);
+    return () => mediaQuery.removeEventListener("change", updateSupportsHover);
   }, []);
 
+  const resetActiveVideo = useCallback(() => {
+    const activeVideo = activeVideoRef.current;
+    if (activeVideo) {
+      activeVideo.pause();
+      activeVideo.muted = true;
+      activeVideo.currentTime = 0;
+    }
+
+    activeVideoRef.current = null;
+  }, []);
+
+  const activateVideo = useCallback((video: HTMLVideoElement) => {
+    const previousVideo = activeVideoRef.current;
+    if (previousVideo && previousVideo !== video) {
+      previousVideo.pause();
+      previousVideo.muted = true;
+      previousVideo.currentTime = 0;
+    }
+
+    activeVideoRef.current = video;
+  }, []);
+
+  const pauseVideo = useCallback((video: HTMLVideoElement) => {
+    if (activeVideoRef.current !== video) return;
+
+    video.pause();
+    activeVideoRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) resetActiveVideo();
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [resetActiveVideo]);
+
+  useEffect(() => resetActiveVideo, [resetActiveVideo]);
+
   return (
-    <section className="border-t border-deep-ink/16 bg-soft-sage py-24 text-deep-ink sm:py-32 lg:py-40" aria-labelledby="cut-of-work-title">
+    <section
+      ref={sectionRef}
+      className="border-t border-deep-ink/16 bg-soft-sage py-24 text-deep-ink sm:py-32 lg:py-40"
+      aria-labelledby="cut-of-work-title"
+    >
       <div className="page-shell">
         <div className="max-w-2xl">
           <p className="eyebrow text-deep-sage">Reel</p>
@@ -196,8 +289,19 @@ export function CutOfWorkSection() {
 
       <div className={`mt-10 sm:mt-14 ${styles.viewport}`}>
         <div className={styles.track}>
-          <ReelSequence onAudioChange={handleAudioChange} />
-          <ReelSequence duplicate onAudioChange={handleAudioChange} />
+          <ReelSequence
+            supportsHover={supportsHover}
+            shouldReduceMotion={shouldReduceMotion}
+            onActivateVideo={activateVideo}
+            onPauseVideo={pauseVideo}
+          />
+          <ReelSequence
+            duplicate
+            supportsHover={supportsHover}
+            shouldReduceMotion={shouldReduceMotion}
+            onActivateVideo={activateVideo}
+            onPauseVideo={pauseVideo}
+          />
         </div>
       </div>
     </section>

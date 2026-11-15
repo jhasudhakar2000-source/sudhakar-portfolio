@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MutedVideo } from "@/components/ui/muted-video";
 import { musicArtistProjects } from "@/content/music-artist-content";
 import { useReplayOnReentry } from "@/hooks/use-replay-on-reentry";
 import type { MusicArtistProject } from "@/types/music-artist-project";
@@ -13,78 +12,83 @@ type MusicProjectCardProps = {
   project: MusicArtistProject;
   supportsHover: boolean;
   shouldReduceMotion: boolean | null;
-  isActivePlaybackVideo: (video: HTMLVideoElement) => boolean;
   onActivateVideo: (video: HTMLVideoElement) => void;
   onPauseVideo: (video: HTMLVideoElement) => void;
-  onVideoVolumeChange: (video: HTMLVideoElement) => void;
 };
 
 function MusicProjectCard({
   project,
   supportsHover,
   shouldReduceMotion,
-  isActivePlaybackVideo,
   onActivateVideo,
   onPauseVideo,
-  onVideoVolumeChange,
 }: MusicProjectCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [hasRenderedFrame, setHasRenderedFrame] = useState(false);
   const [shouldPreload, setShouldPreload] = useState(false);
+  const [requiresPlay, setRequiresPlay] = useState(false);
 
-  const playIfActive = useCallback(() => {
+  useEffect(() => {
     const video = videoRef.current;
-    if (!video || !isActivePlaybackVideo(video)) return;
+    if (video) video.muted = true;
+  }, []);
 
-    void video.play().catch(() => undefined);
-  }, [isActivePlaybackVideo]);
-
-  const activate = useCallback(() => {
+  const playWithAudio = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
 
     setShouldPreload(true);
     onActivateVideo(video);
+    video.muted = false;
+
+    void video.play().then(
+      () => setRequiresPlay(false),
+      () => {
+        video.pause();
+        video.muted = true;
+        setHasRenderedFrame(false);
+        setRequiresPlay(true);
+      },
+    );
   }, [onActivateVideo]);
 
-  const pause = useCallback(() => {
+  const restorePoster = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
 
     onPauseVideo(video);
+    video.muted = true;
+    setHasRenderedFrame(false);
+    setRequiresPlay(false);
   }, [onPauseVideo]);
 
   useEffect(() => {
     const card = cardRef.current;
-    if (!card || supportsHover || shouldReduceMotion) return;
+    if (!card) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         const visibility = entry?.intersectionRatio ?? 0;
 
-        if (visibility >= 0.6) {
-          activate();
-        } else if (visibility < 0.25) {
-          pause();
-        }
+        if (visibility < 0.25) restorePoster();
       },
-      { threshold: [0, 0.25, 0.6] },
+      { threshold: [0, 0.25] },
     );
 
     observer.observe(card);
     return () => observer.disconnect();
-  }, [activate, pause, shouldReduceMotion, supportsHover]);
+  }, [restorePoster]);
 
   return (
     <article
       ref={cardRef}
       className={`group w-[82vw] shrink-0 snap-start sm:w-[min(48vw,23rem)] lg:w-auto ${styles.card}`}
       onPointerEnter={(event) => {
-        if (!shouldReduceMotion && supportsHover && event.pointerType === "mouse") activate();
+        if (!shouldReduceMotion && supportsHover && event.pointerType === "mouse") playWithAudio();
       }}
       onPointerLeave={(event) => {
-        if (!shouldReduceMotion && supportsHover && event.pointerType === "mouse") pause();
+        if (supportsHover && event.pointerType === "mouse") restorePoster();
       }}
     >
       <div
@@ -94,12 +98,10 @@ function MusicProjectCard({
             : "lg:transition-transform lg:duration-300 lg:ease-out lg:group-hover:-translate-y-1"
         }`}
         style={{ aspectRatio: project.aspectRatio }}
-        onClick={activate}
       >
         <div className="relative z-[1] h-full overflow-hidden rounded-[inherit] bg-deep-ink shadow-[0_1rem_2.5rem_rgba(36,24,17,0.22)]">
-          <MutedVideo
+          <video
             ref={videoRef}
-            containerClassName="!absolute inset-0"
             className={`absolute inset-0 h-full w-full object-cover ${
               shouldReduceMotion
                 ? ""
@@ -110,15 +112,13 @@ function MusicProjectCard({
             preload={shouldPreload ? "metadata" : "none"}
             poster={project.poster}
             aria-label={`${project.artist} — ${project.title} preview`}
-            onCanPlay={playIfActive}
-            onLoadedData={playIfActive}
             onPlaying={() => setHasRenderedFrame(true)}
+            onPause={() => setHasRenderedFrame(false)}
             onEmptied={() => setHasRenderedFrame(false)}
             onError={() => setHasRenderedFrame(false)}
-            onVolumeChange={(event) => onVideoVolumeChange(event.currentTarget)}
           >
             <source src={project.previewVideo} type="video/mp4" />
-          </MutedVideo>
+          </video>
           <Image
             src={project.poster}
             alt=""
@@ -128,6 +128,19 @@ function MusicProjectCard({
               hasRenderedFrame ? "opacity-0" : "opacity-100"
             }`}
           />
+          {(!supportsHover || requiresPlay) && !hasRenderedFrame ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                playWithAudio();
+              }}
+              className="absolute left-1/2 top-1/2 z-20 inline-flex min-h-11 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-light-text/45 bg-deep-ink/75 px-4 text-xs font-medium uppercase tracking-[0.12em] text-light-text backdrop-blur-sm transition-colors duration-200 hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              aria-label={`Play ${project.artist} — ${project.title} preview with sound`}
+            >
+              <span aria-hidden="true">▶</span> Play preview
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -161,7 +174,6 @@ export function MusicArtistContentSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const projectsRef = useRef<HTMLDivElement>(null);
   const activePlaybackVideoRef = useRef<HTMLVideoElement | null>(null);
-  const activeAudioVideoRef = useRef<HTMLVideoElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const [supportsHover, setSupportsHover] = useState(false);
   const [isDesktopLayout, setIsDesktopLayout] = useState(false);
@@ -195,7 +207,6 @@ export function MusicArtistContentSection() {
     }
 
     activePlaybackVideoRef.current = null;
-    activeAudioVideoRef.current = null;
   }, []);
 
   const activateVideo = useCallback((video: HTMLVideoElement) => {
@@ -207,7 +218,6 @@ export function MusicArtistContentSection() {
     }
 
     activePlaybackVideoRef.current = video;
-    void video.play().catch(() => undefined);
   }, []);
 
   const pauseVideo = useCallback((video: HTMLVideoElement) => {
@@ -216,26 +226,6 @@ export function MusicArtistContentSection() {
     video.pause();
     activePlaybackVideoRef.current = null;
   }, []);
-
-  const handleVideoVolumeChange = useCallback(
-    (video: HTMLVideoElement) => {
-      if (video.muted || video.volume === 0) {
-        if (activeAudioVideoRef.current === video) {
-          activeAudioVideoRef.current = null;
-        }
-        return;
-      }
-
-      const previousAudioVideo = activeAudioVideoRef.current;
-      if (previousAudioVideo && previousAudioVideo !== video) {
-        previousAudioVideo.muted = true;
-      }
-
-      activeAudioVideoRef.current = video;
-      activateVideo(video);
-    },
-    [activateVideo],
-  );
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -308,10 +298,8 @@ export function MusicArtistContentSection() {
                   project={project}
                   supportsHover={supportsHover}
                   shouldReduceMotion={shouldReduceMotion}
-                  isActivePlaybackVideo={(video) => activePlaybackVideoRef.current === video}
                   onActivateVideo={activateVideo}
                   onPauseVideo={pauseVideo}
-                  onVideoVolumeChange={handleVideoVolumeChange}
                 />
               </motion.div>
             );
