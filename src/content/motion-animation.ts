@@ -5,7 +5,7 @@ export type MotionAnimationProject = {
   aspectRatio: "9 / 16";
 };
 
-const mediaRoot = "/projects/motion-animation";
+const mediaRoot = "/media-optimized/motion-animation";
 
 export const motionAnimationProjects: MotionAnimationProject[] = [
   {

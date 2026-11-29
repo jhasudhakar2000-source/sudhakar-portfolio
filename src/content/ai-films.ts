@@ -13,7 +13,7 @@ export const aiFilms: AIFilm[] = [
       "Transformed designer-provided frames into realistic visuals and enhanced the film with music, sound effects and dialogue integration.",
     aspectRatio: "9 / 16",
     poster: `${mediaRoot}/kolkata-culture-film.jpg`,
-    previewVideo: `${mediaRoot}/reel -01.mp4`,
+    previewVideo: "/media-optimized/ai-films/reel-01.mp4",
   },
   {
     slug: "delhi-launch-teaser",
@@ -25,7 +25,7 @@ export const aiFilms: AIFilm[] = [
       "AI-generated every visual frame, created the video sequences and developed a fast-paced edit using trending audio.",
     aspectRatio: "9 / 16",
     poster: `${mediaRoot}/delhi-launch-teaser.jpg`,
-    previewVideo: `${mediaRoot}/reel -02.mp4`,
+    previewVideo: "/media-optimized/ai-films/reel-02.mp4",
   },
   {
     slug: "kolkata-kaali-puja-film",
@@ -37,7 +37,7 @@ export const aiFilms: AIFilm[] = [
       "Created character sheets, environments, visual frames and AI-generated video from scratch. Completed the entire production in six hours, delivered ahead of deadline and received appreciation from the team.",
     aspectRatio: "9 / 16",
     poster: `${mediaRoot}/kolkata-kaali-puja-film.jpg`,
-    previewVideo: `${mediaRoot}/reel -03.mp4`,
+    previewVideo: "/media-optimized/ai-films/reel-03.mp4",
   },
   {
     slug: "ganesh-chaturthi-film",
@@ -49,7 +49,7 @@ export const aiFilms: AIFilm[] = [
       "Transformed a design-team-provided frame into an animated video in just two hours. The final film received positive client feedback.",
     aspectRatio: "9 / 16",
     poster: `${mediaRoot}/ganesh-chaturthi-film.jpg`,
-    previewVideo: `${mediaRoot}/reel -04.mp4`,
+    previewVideo: "/media-optimized/ai-films/reel-04.mp4",
   },
   {
     slug: "fathers-day-music-video",
@@ -74,7 +74,7 @@ export const aiFilms: AIFilm[] = [
       "Animated designer-provided frames and enhanced the storytelling with music, sound effects and AI-generated voiceover.",
     aspectRatio: "9 / 16",
     poster: `${mediaRoot}/krishna-janmashtami-film.jpg`,
-    previewVideo: `${mediaRoot}/reel -06.mp4`,
+    previewVideo: "/media-optimized/ai-films/reel-06.mp4",
   },
   {
     slug: "miniature-art-film",
@@ -86,7 +86,7 @@ export const aiFilms: AIFilm[] = [
       "Transformed designer-created artwork into a stop-motion-inspired animation using subtle movement, music and sound effects while preserving the original art style.",
     aspectRatio: "9 / 16",
     poster: `${mediaRoot}/miniature-art-film.jpg`,
-    previewVideo: `${mediaRoot}/reel -07.mp4`,
+    previewVideo: "/media-optimized/ai-films/reel-07.mp4",
   },
   {
     slug: "monday-meals",

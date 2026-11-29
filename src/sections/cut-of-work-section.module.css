@@ -1,11 +1,35 @@
 .viewport {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  cursor: grab;
+  touch-action: pan-x;
+}
+
+.headingRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.browseHint {
+  flex: none;
+  margin: 0 0 0.25rem;
+  color: rgb(var(--color-muted-ink) / 0.82);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.mobileHint {
+  display: none;
 }
 
 .track {
   display: flex;
   width: max-content;
-  animation: reel-marquee 72s linear infinite;
   will-change: transform;
 }
 
@@ -14,6 +38,11 @@
   flex: none;
   gap: clamp(0.75rem, 1.5vw, 1.5rem);
   padding-right: clamp(0.75rem, 1.5vw, 1.5rem);
+}
+
+.centerSequence {
+  display: flex;
+  flex: none;
 }
 
 .reel {
@@ -33,20 +62,15 @@
   object-fit: cover;
 }
 
-@keyframes reel-marquee {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
+.viewport::-webkit-scrollbar {
+  display: none;
 }
 
-@media (hover: hover) {
-  .viewport:hover .track {
-    animation-play-state: paused;
-  }
+.dragging {
+  cursor: grabbing;
+}
+
+@media (hover: hover) and (pointer: fine) {
 
   .viewport:hover .reel:not(:hover) {
     opacity: 0.62;
@@ -58,32 +82,24 @@
 }
 
 @media (max-width: 639px) {
-  .track {
-    animation-duration: 90s;
+  .headingRow {
+    display: block;
+  }
+
+  .browseHint {
+    margin-top: 1.5rem;
+  }
+
+  .desktopHint {
+    display: none;
+  }
+
+  .mobileHint {
+    display: inline;
   }
 
   .reel {
     height: 13.5rem;
     border-radius: 0.8rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .viewport {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .viewport::-webkit-scrollbar {
-    display: none;
-  }
-
-  .track {
-    width: max-content;
-    animation: none;
-  }
-
-  .sequence[aria-hidden="true"] {
-    display: none;
   }
 }
