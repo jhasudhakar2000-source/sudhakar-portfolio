@@ -25,6 +25,7 @@ function MotionAnimationCard({
   const [hasRenderedFrame, setHasRenderedFrame] = useState(false);
   const [shouldPreload, setShouldPreload] = useState(false);
   const [requiresPlay, setRequiresPlay] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -119,15 +120,17 @@ function MotionAnimationCard({
         >
           <source src={project.previewVideo} type="video/mp4" />
         </video>
-        <Image
+        {!posterFailed && <Image
           src={project.poster}
           alt=""
           fill
           sizes="(min-width: 1024px) min(25vw, 22rem), (min-width: 640px) min(48vw, 23rem), 82vw"
+          loading="lazy"
+          onError={() => setPosterFailed(true)}
           className={`pointer-events-none absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${
             hasRenderedFrame ? "opacity-0" : "opacity-100"
           }`}
-        />
+        />}
         {(!supportsHover || requiresPlay) && !hasRenderedFrame ? (
           <button
             type="button"
@@ -355,7 +358,7 @@ export function MotionAnimationSection() {
 
         <div
           ref={railRef}
-          className="mt-14 -mr-5 flex cursor-grab snap-x snap-mandatory gap-6 overflow-x-auto pb-4 pr-5 [scrollbar-color:rgb(var(--color-deep-ink)/0.3)_transparent] [scrollbar-width:thin] active:cursor-grabbing sm:mt-16 sm:-mr-8 sm:gap-8 sm:pr-8 lg:mt-20 lg:-mr-16 lg:gap-8 lg:pr-16 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-deep-ink/30 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:h-1.5"
+          className="mt-14 -mr-5 flex cursor-grab snap-x snap-mandatory gap-6 overflow-x-auto pb-4 pr-5 [scrollbar-width:none] active:cursor-grabbing sm:mt-16 sm:-mr-8 sm:gap-8 sm:pr-8 lg:mt-20 lg:-mr-16 lg:gap-8 lg:pr-16 [&::-webkit-scrollbar]:hidden"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}

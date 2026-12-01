@@ -90,12 +90,12 @@ export const aiFilms: AIFilm[] = [
   },
   {
     slug: "monday-meals",
-    title: "Monday Meals",
+    title: "Cinematic 3D Knitted Yarn Stop-Motion Diorama",
     category: "Cinematic AI Films",
     brand: "Leysha",
-    description: "A creative stop-motion-style food film for Leysha.",
+    description: "A cinematic 3D knitted-yarn stop-motion film created for Leysha, bringing food, storytelling and handcrafted visual design together.",
     contribution:
-      "Collaborated with the designer on ideation and frame creation. Used image-based animation to bring still visuals to life, creating a distinctive film without relying on conventional AI video generation.",
+      "Conceptualized and executed the film from script to final delivery, including creative ideation, AI frame generation, AI video generation, editing, compositing and final look development.",
     aspectRatio: "9 / 16",
     poster: `${mediaRoot}/monday-meals.jpg`,
     previewVideo: `${mediaRoot}/reel -08.mp4`,

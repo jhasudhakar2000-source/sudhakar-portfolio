@@ -156,8 +156,7 @@ function ReelVideo({
         src={reel.poster}
         alt=""
         fill
-        priority={!duplicate && index < 4}
-        loading="eager"
+        loading="lazy"
         sizes="(max-width: 639px) 240px, 320px"
         className={`pointer-events-none absolute inset-0 z-10 h-full w-full object-cover transition-opacity duration-300 ${
           hasRenderedFrame ? "opacity-0" : "opacity-100"

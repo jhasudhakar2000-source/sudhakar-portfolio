@@ -24,7 +24,7 @@ function ClientLogo({
           src={client.logo}
           alt={duplicate ? "" : client.name}
           fill
-          loading={duplicate ? "lazy" : "eager"}
+          loading="lazy"
           sizes="(min-width: 1280px) 15vw, (min-width: 640px) 20vw, 44vw"
           className="object-contain"
         />
