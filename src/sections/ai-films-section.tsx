@@ -35,6 +35,30 @@ function AIFilmCard({
     if (video) video.muted = true;
   }, []);
 
+  const prepareDelhiPreview = useCallback(() => {
+    const video = videoRef.current;
+    if (film.slug !== "delhi-launch-teaser" || !video || video.preload !== "none") return;
+
+    video.preload = "metadata";
+    video.load();
+    setShouldPreload(true);
+  }, [film.slug]);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (film.slug !== "delhi-launch-teaser" || !card) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && !window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches) {
+        prepareDelhiPreview();
+        observer.disconnect();
+      }
+    }, { threshold: 0.1 });
+
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [film.slug, prepareDelhiPreview]);
+
   const playWithAudio = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -86,7 +110,10 @@ function AIFilmCard({
       ref={cardRef}
       className={`group w-[82vw] shrink-0 snap-start sm:w-[min(48vw,23rem)] lg:w-auto ${styles.card}`}
       onPointerEnter={(event) => {
-        if (!shouldReduceMotion && supportsHover && event.pointerType === "mouse") playWithAudio();
+        if (!shouldReduceMotion && supportsHover && event.pointerType === "mouse") {
+          prepareDelhiPreview();
+          playWithAudio();
+        }
       }}
       onPointerLeave={(event) => {
         if (supportsHover && event.pointerType === "mouse") restorePoster();
